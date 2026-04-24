@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Portal — Enter</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='20' y='10' width='60' height='85' rx='30' fill='%23ff2d55'/%3E%3Ccircle cx='65' cy='55' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { height: 100%; overflow: hidden; background: #000; color: #fff; font-family: 'Space Grotesk', sans-serif; }
+  #scene { position: fixed; inset: 0; }
+  #scene canvas { display: block; }
+
+  /* ---- Warp overlay ---- */
+  #warp {
+    position: fixed; inset: 0;
+    z-index: 100;
+    background: radial-gradient(ellipse at center, rgba(255,45,85,0.4), #000 70%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transition: opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1);
+    pointer-events: auto;
+  }
+  #warp.gone { opacity: 0; pointer-events: none; }
+  .warp-title {
+    font-size: clamp(36px, 6vw, 72px);
+    font-weight: 700;
+    letter-spacing: -0.03em;
+    background: linear-gradient(90deg, #ff2d55, #ff9500, #ffcc00);
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: warpGlow 2s ease-in-out infinite;
+    margin-bottom: 12px;
+  }
+  @keyframes warpGlow {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.3); }
+  }
+  .warp-sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    opacity: 0.7;
+    margin-bottom: 36px;
+  }
+  .warp-ring {
+    width: 100px;
+    height: 100px;
+    border: 3px solid transparent;
+    border-top-color: #ff2d55;
+    border-right-color: #ff9500;
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ---- HUD ---- */
+  #hud {
+    position: fixed;
+    top: 0; left: 0; right: 0;
+    padding: 16px 22px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    z-index: 20;
+    pointer-events: none;
+    background: linear-gradient(to bottom, rgba(0,0,0,0.5), transparent);
+  }
+  #hud > div { pointer-events: auto; }
+  .space-name {
+    font-weight: 600;
+    font-size: 15px;
+    letter-spacing: 0.02em;
+  }
+  .space-name small {
+    display: block;
+    opacity: 0.6;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    font-weight: 400;
+    margin-top: 2px;
+  }
+  .hud-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .hud-btn {
+    padding: 8px 14px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 100px;
+    color: #fff;
+    cursor: pointer;
+    font-family: inherit;
+    font-size: 13px;
+    font-weight: 500;
+    transition: all 0.2s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    text-decoration: none;
+  }
+  .hud-btn:hover { background: rgba(255,255,255,0.16); transform: translateY(-1px); }
+  .hud-btn.primary { background: linear-gradient(135deg, #ff2d55, #ff9500); border-color: transparent; }
+
+  /* ---- Mobile joystick ---- */
+  #joystick {
+    position: fixed;
+    bottom: 40px;
+    left: 40px;
+    width: 120px;
+    height: 120px;
+    background: rgba(255,255,255,0.08);
+    backdrop-filter: blur(10px);
+    border: 2px solid rgba(255,255,255,0.15);
+    border-radius: 50%;
+    z-index: 15;
+    display: none;
+    touch-action: none;
+  }
+  #joystick-knob {
+    position: absolute;
+    top: 50%; left: 50%;
+    width: 50px; height: 50px;
+    background: rgba(255,255,255,0.9);
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    box-shadow: 0 4px 20px rgba(0,0,0,0.3);
+  }
+  .is-touch #joystick { display: block; }
+
+  /* ---- Controls info ---- */
+  #controls-info {
+    position: fixed;
+    bottom: 24px;
+    left: 50%;
+    transform: translateX(-50%);
+    padding: 10px 18px;
+    background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(12px);
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 100px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    opacity: 0.7;
+    z-index: 15;
+    transition: opacity 0.4s;
+  }
+  .is-touch #controls-info { display: none; }
+
+  /* ---- Share modal ---- */
+  #share-modal {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,0.7);
+    backdrop-filter: blur(8px);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    z-index: 50;
+  }
+  #share-modal.on { display: flex; }
+  .share-box {
+    background: #0a0d14;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 20px;
+    padding: 32px;
+    max-width: 420px;
+    width: 90%;
+  }
+  .share-box h2 { margin-bottom: 10px; font-size: 22px; }
+  .share-box p { opacity: 0.6; font-size: 14px; margin-bottom: 20px; }
+  .share-url {
+    padding: 14px;
+    background: #000;
+    border: 1px solid rgba(255,255,255,0.1);
+    border-radius: 10px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    word-break: break-all;
+    margin-bottom: 14px;
+    max-height: 120px;
+    overflow-y: auto;
+  }
+  .share-btns { display: flex; gap: 10px; }
+  .share-btns .hud-btn { flex: 1; justify-content: center; }
+</style>
+</head>
+<body>
+
+<div id="warp">
+  <div class="warp-title" id="warp-title">Connecting…</div>
+  <div class="warp-sub" id="warp-sub">Establishing portal link</div>
+  <div class="warp-ring"></div>
+</div>
+
+<div id="scene"></div>
+
+<div id="hud">
+  <div class="space-name" id="space-name">Untitled Space<small id="space-author">— anon</small></div>
+  <div class="hud-btns">
+    <button class="hud-btn" id="share-btn">
+      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M4 12v8a2 2 0 002 2h12a2 2 0 002-2v-8M16 6l-4-4-4 4M12 2v13"/></svg>
+      Share
+    </button>
+    <a class="hud-btn" href="editor.html">Create</a>
+    <a class="hud-btn primary" href="index.html">← Home</a>
+  </div>
+</div>
+
+<div id="joystick"><div id="joystick-knob"></div></div>
+<div id="controls-info">WASD・矢印で移動 / マウスで視点 / Eでドアを開く</div>
+
+<div id="share-modal">
+  <div class="share-box">
+    <h2>この空間を共有</h2>
+    <p>URLを送るだけで、相手もこの空間に入れます。</p>
+    <div class="share-url" id="share-url"></div>
+    <div class="share-btns">
+      <button class="hud-btn primary" id="copy-url">URLをコピー</button>
+      <button class="hud-btn" id="close-share">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module" src="js/portal.js"></script>
+</body>
+</html>

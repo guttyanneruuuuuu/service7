@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Portal — Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='20' y='10' width='60' height='85' rx='30' fill='%23ff2d55'/%3E%3Ccircle cx='65' cy='55' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; overflow: hidden; background: #05060a; color: #fff; font-family: 'Space Grotesk', sans-serif; font-size: 14px; }
+
+#app {
+  display: grid;
+  grid-template-columns: 280px 1fr 300px;
+  height: 100vh;
+}
+
+/* ---- Panels ---- */
+.panel {
+  background: #0a0d14;
+  border-right: 1px solid rgba(255,255,255,0.07);
+  overflow-y: auto;
+  overflow-x: hidden;
+}
+.panel.right { border-right: none; border-left: 1px solid rgba(255,255,255,0.07); }
+.panel h3 {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  letter-spacing: 0.1em;
+  opacity: 0.5;
+  padding: 18px 20px 10px;
+  text-transform: uppercase;
+}
+.panel-header {
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.logo-mini {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 700;
+  letter-spacing: 0.15em;
+  font-size: 12px;
+}
+.logo-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff2d55, #ff9500);
+  box-shadow: 0 0 12px #ff2d55;
+}
+
+/* ---- Object library ---- */
+.lib-section { padding: 0 12px 8px; }
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.lib-item {
+  aspect-ratio: 1;
+  background: rgba(255,255,255,0.04);
+  border: 1px solid rgba(255,255,255,0.06);
+  border-radius: 10px;
+  cursor: grab;
+  display: grid;
+  place-items: center;
+  transition: all 0.15s;
+  position: relative;
+  user-select: none;
+}
+.lib-item:hover { background: rgba(255,255,255,0.08); border-color: rgba(255,45,85,0.4); transform: translateY(-2px); }
+.lib-item:active { cursor: grabbing; }
+.lib-item svg { width: 36px; height: 36px; opacity: 0.9; }
+.lib-item .name {
+  position: absolute;
+  bottom: 4px;
+  font-size: 9px;
+  font-family: 'JetBrains Mono', monospace;
+  opacity: 0.6;
+}
+
+/* ---- Palette ---- */
+.palette {
+  display: grid;
+  grid-template-columns: repeat(6, 1fr);
+  gap: 6px;
+  padding: 0 16px 14px;
+}
+.swatch {
+  aspect-ratio: 1;
+  border-radius: 6px;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: transform 0.15s;
+}
+.swatch:hover { transform: scale(1.1); }
+.swatch.active { border-color: #fff; }
+
+/* ---- Canvas ---- */
+#canvas-wrap {
+  position: relative;
+  background: #05060a;
+}
+#scene-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+.canvas-overlay {
+  position: absolute;
+  top: 16px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  pointer-events: none;
+}
+.canvas-overlay > * { pointer-events: auto; }
+.title-edit {
+  background: rgba(0,0,0,0.5);
+  backdrop-filter: blur(12px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  padding: 10px 14px;
+  color: #fff;
+  font-family: inherit;
+  font-weight: 600;
+  font-size: 15px;
+  outline: none;
+  width: 240px;
+}
+.title-edit:focus { border-color: rgba(255,45,85,0.5); }
+
+.btn {
+  padding: 9px 16px;
+  background: rgba(255,255,255,0.08);
+  backdrop-filter: blur(10px);
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 100px;
+  color: #fff;
+  cursor: pointer;
+  font-family: inherit;
+  font-size: 13px;
+  font-weight: 500;
+  transition: all 0.15s;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  text-decoration: none;
+}
+.btn:hover { background: rgba(255,255,255,0.16); }
+.btn.primary {
+  background: linear-gradient(135deg, #ff2d55, #ff9500);
+  border-color: transparent;
+}
+.btn.primary:hover { transform: translateY(-1px); box-shadow: 0 8px 24px -6px rgba(255,45,85,0.5); }
+.btn.ghost { background: transparent; }
+
+.top-actions { display: flex; gap: 8px; }
+
+/* ---- Bottom toolbar ---- */
+.bottom-bar {
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  gap: 6px;
+  padding: 6px;
+  background: rgba(10, 13, 20, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 100px;
+  z-index: 5;
+}
+.tool {
+  padding: 10px 14px;
+  border-radius: 100px;
+  cursor: pointer;
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.15s;
+  user-select: none;
+}
+.tool:hover { background: rgba(255,255,255,0.08); }
+.tool.active { background: linear-gradient(135deg, #ff2d55, #ff9500); }
+.tool svg { width: 16px; height: 16px; }
+
+/* ---- Properties ---- */
+.prop-group { padding: 14px 20px; border-bottom: 1px solid rgba(255,255,255,0.04); }
+.prop-label {
+  font-size: 11px;
+  font-family: 'JetBrains Mono', monospace;
+  opacity: 0.5;
+  margin-bottom: 6px;
+  text-transform: uppercase;
+}
+.prop-row { display: flex; gap: 6px; align-items: center; margin-bottom: 8px; }
+.prop-row:last-child { margin-bottom: 0; }
+.prop-row label { font-size: 12px; opacity: 0.7; width: 18px; }
+.prop-row input[type=number], .prop-row input[type=text] {
+  flex: 1;
+  background: rgba(255,255,255,0.05);
+  border: 1px solid rgba(255,255,255,0.08);
+  border-radius: 7px;
+  padding: 6px 8px;
+  color: #fff;
+  font-family: inherit;
+  font-size: 12px;
+  outline: none;
+  min-width: 0;
+  width: 100%;
+}
+.prop-row input:focus { border-color: #ff2d55; }
+.prop-row input[type=color] {
+  width: 40px; height: 32px;
+  border: 1px solid rgba(255,255,255,0.08);
+  background: transparent;
+  border-radius: 6px;
+  cursor: pointer;
+  padding: 2px;
+}
+.prop-row input[type=range] { flex: 1; }
+.no-selection {
+  padding: 40px 20px;
+  text-align: center;
+  opacity: 0.4;
+  font-size: 13px;
+}
+
+.theme-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; padding: 0 16px 14px; }
+.theme-chip {
+  padding: 12px 10px;
+  border-radius: 10px;
+  cursor: pointer;
+  font-size: 12px;
+  font-weight: 500;
+  border: 2px solid transparent;
+  text-align: center;
+  transition: transform 0.15s;
+}
+.theme-chip:hover { transform: translateY(-2px); }
+.theme-chip.active { border-color: #fff; }
+
+.btn-wide {
+  margin: 8px 16px 16px;
+  width: calc(100% - 32px);
+  justify-content: center;
+  padding: 12px 16px;
+}
+
+/* Share modal */
+#share-modal {
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,0.75);
+  backdrop-filter: blur(10px);
+  display: none;
+  align-items: center;
+  justify-content: center;
+  z-index: 200;
+}
+#share-modal.on { display: flex; }
+.share-box {
+  background: #0a0d14;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 20px;
+  padding: 32px;
+  max-width: 480px;
+  width: 90%;
+}
+.share-box h2 { margin-bottom: 8px; font-size: 22px; }
+.share-box p { opacity: 0.6; font-size: 13px; margin-bottom: 20px; line-height: 1.5; }
+.share-url {
+  padding: 14px;
+  background: #000;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 10px;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  word-break: break-all;
+  margin-bottom: 14px;
+  max-height: 120px;
+  overflow-y: auto;
+}
+.share-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+.share-btns .btn { flex: 1; min-width: 120px; justify-content: center; }
+
+/* Tutorial */
+#tutorial {
+  position: fixed; inset: 0;
+  z-index: 150;
+  background: rgba(0,0,0,0.85);
+  backdrop-filter: blur(10px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+#tutorial.gone { display: none; }
+.tut-box {
+  max-width: 520px;
+  padding: 40px;
+  background: #0a0d14;
+  border: 1px solid rgba(255,255,255,0.1);
+  border-radius: 24px;
+  text-align: center;
+}
+.tut-box h2 { font-size: 28px; margin-bottom: 8px; background: linear-gradient(90deg, #ff2d55, #ff9500); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+.tut-box p { opacity: 0.7; margin-bottom: 20px; }
+.tut-steps { text-align: left; margin-bottom: 24px; }
+.tut-step { display: flex; gap: 14px; margin-bottom: 12px; align-items: flex-start; }
+.tut-num {
+  width: 28px; height: 28px;
+  border-radius: 50%;
+  background: linear-gradient(135deg, #ff2d55, #ff9500);
+  display: grid; place-items: center;
+  font-weight: 700;
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+/* Responsive */
+@media (max-width: 900px) {
+  #app { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+  .panel { display: none; }
+  .panel.mobile-show { display: block; position: fixed; top: 0; left: 0; bottom: 0; width: 280px; z-index: 50; }
+}
+
+</style>
+</head>
+<body>
+
+<div id="tutorial">
+  <div class="tut-box">
+    <h2>Welcome to Portal Editor</h2>
+    <p>自分だけの3D空間を、数分で作って世界にシェアしよう。</p>
+    <div class="tut-steps">
+      <div class="tut-step"><div class="tut-num">1</div><div><b>左パネル</b>からオブジェクトをドラッグして空間に置く</div></div>
+      <div class="tut-step"><div class="tut-num">2</div><div><b>クリック</b>で選択、<b>右パネル</b>で色・大きさを編集</div></div>
+      <div class="tut-step"><div class="tut-num">3</div><div><b>ドアを置くと</b>他の空間にワープするリンクになる</div></div>
+      <div class="tut-step"><div class="tut-num">4</div><div><b>Publish</b>でURLが生成。シェアするだけで誰でも入れる</div></div>
+    </div>
+    <button class="btn primary" id="tut-start">空間を作り始める</button>
+  </div>
+</div>
+
+<div id="app">
+
+  <aside class="panel">
+    <div class="panel-header">
+      <div class="logo-mini"><span class="logo-dot"></span><span>PORTAL</span></div>
+      <a href="index.html" class="btn ghost" style="padding:6px 10px; font-size:12px;">Home</a>
+    </div>
+
+    <h3>Objects</h3>
+    <div class="lib-section">
+      <div class="lib-grid" id="lib-shapes"></div>
+    </div>
+
+    <h3>Portals</h3>
+    <div class="lib-section">
+      <div class="lib-grid" id="lib-doors"></div>
+    </div>
+
+    <h3>Color</h3>
+    <div class="palette" id="palette"></div>
+
+    <h3>Theme</h3>
+    <div class="theme-grid" id="theme-grid"></div>
+
+    <button class="btn btn-wide ghost" id="clear-btn">空間をクリア</button>
+  </aside>
+
+  <main id="canvas-wrap">
+    <canvas id="scene-canvas"></canvas>
+    <div class="canvas-overlay">
+      <input class="title-edit" id="title-input" placeholder="空間のタイトル" value="My Space" />
+      <div class="top-actions">
+        <button class="btn" id="preview-btn">▷ Preview</button>
+        <button class="btn primary" id="publish-btn">Publish →</button>
+      </div>
+    </div>
+
+    <div class="bottom-bar">
+      <div class="tool active" data-tool="place">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+        Place
+      </div>
+      <div class="tool" data-tool="move">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 9l-3 3 3 3M9 5l3-3 3 3M15 19l-3 3-3-3M19 9l3 3-3 3M2 12h20M12 2v20"/></svg>
+        Move
+      </div>
+      <div class="tool" data-tool="delete">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4a2 2 0 012-2h4a2 2 0 012 2v2M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6"/></svg>
+        Delete
+      </div>
+      <div class="tool" data-tool="walk">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="5" r="2"/><path d="M10 22l2-9 2 9M9 13l3-1 3 1M8 19l2-4M14 19l2-4"/></svg>
+        Walk
+      </div>
+    </div>
+  </main>
+
+  <aside class="panel right">
+    <div class="panel-header">
+      <div style="font-weight:600; font-size:13px;">Inspector</div>
+    </div>
+    <div id="inspector">
+      <div class="no-selection">オブジェクトを選択して<br/>プロパティを編集</div>
+    </div>
+  </aside>
+
+</div>
+
+<div id="share-modal">
+  <div class="share-box">
+    <h2>Published!</h2>
+    <p>このURLをシェアすれば、誰でもあなたの空間に入れます。サーバー不要、完全無料。</p>
+    <div class="share-url" id="share-url"></div>
+    <div class="share-btns">
+      <button class="btn primary" id="copy-url">URLをコピー</button>
+      <a class="btn" id="open-url" target="_blank">新しいタブで開く</a>
+      <button class="btn ghost" id="close-share">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<script type="importmap">
+{ "imports": { "three": "https://unpkg.com/three@0.160.0/build/three.module.js" } }
+</script>
+<script type="module" src="js/editor.js"></script>
+</body>
+</html>

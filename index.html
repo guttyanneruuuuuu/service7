@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<meta name="description" content="Portal - ブラウザで作れる3D空間シェアリング。URLを配るだけで、誰でもあなたの空間にワープできる次世代のSNS。" />
+<meta property="og:title" content="Portal — Your Door to Anywhere" />
+<meta property="og:description" content="3D空間を作って、URLでシェア。誰でもブラウザから入れる、どこでもドアの世界。" />
+<meta property="og:type" content="website" />
+<title>Portal — Your Door to Anywhere</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/landing.css" />
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect x='20' y='10' width='60' height='85' rx='30' fill='%23ff2d55'/%3E%3Ccircle cx='65' cy='55' r='4' fill='%23fff'/%3E%3C/svg%3E" />
+</head>
+<body>
+
+<!-- Hero canvas background -->
+<canvas id="hero-canvas"></canvas>
+
+<nav class="nav">
+  <div class="logo">
+    <span class="logo-dot"></span>
+    <span>PORTAL</span>
+  </div>
+  <div class="nav-links">
+    <a href="#features">Features</a>
+    <a href="#gallery">Gallery</a>
+    <a href="#manifesto">Manifesto</a>
+    <a href="editor.html" class="nav-cta">Create</a>
+  </div>
+</nav>
+
+<main>
+  <section class="hero">
+    <div class="hero-badge">
+      <span class="pulse"></span>
+      <span>Invented by a high schooler. Built for a post-location world.</span>
+    </div>
+    <h1 class="hero-title">
+      <span class="line">Step through</span>
+      <span class="line gradient">a door.</span>
+      <span class="line">Arrive anywhere.</span>
+    </h1>
+    <p class="hero-sub">
+      Portalは、<b>ブラウザだけで3D空間を作って、URLひとつで誰でも入れる</b>世界を作るプロジェクト。<br/>
+      どこでもドアを、まずデジタルで実現する。
+    </p>
+    <div class="hero-cta">
+      <a href="editor.html" class="btn-primary">
+        <span>空間を作る</span>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </a>
+      <a href="#gallery" class="btn-ghost">他の人の空間を覗く</a>
+    </div>
+
+    <div class="hero-stats">
+      <div class="stat">
+        <div class="stat-num">0<span>円</span></div>
+        <div class="stat-label">運営コスト<br/>(完全サーバーレス)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">∞</div>
+        <div class="stat-label">作れる空間数<br/>(URLに内包)</div>
+      </div>
+      <div class="stat">
+        <div class="stat-num">3<span>秒</span></div>
+        <div class="stat-label">訪問者が空間に<br/>入るまでの時間</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="features" class="features">
+    <h2 class="section-title">なぜPortalか</h2>
+    <div class="features-grid">
+      <div class="feature-card">
+        <div class="feature-icon">◈</div>
+        <h3>ブラウザだけ</h3>
+        <p>アプリ不要。スマホでもPCでも、URLをタップした瞬間、3D空間に入れる。摩擦ゼロ。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">⟡</div>
+        <h3>バックエンド不要</h3>
+        <p>空間データはURLに埋め込み。だからサーバーコスト0円。無料で無限スケール。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">◉</div>
+        <h3>ネットワーク効果</h3>
+        <p>誰かが空間を作るたびに、そのリンクがSNSで拡散。UGC型なのでユーザーが勝手に増える。</p>
+      </div>
+      <div class="feature-card">
+        <div class="feature-icon">◇</div>
+        <h3>ドア to ドア</h3>
+        <p>空間の中にさらにドアを置ける。空間が空間をリンクし、3Dのウェブが生まれる。</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="gallery" class="gallery">
+    <h2 class="section-title">先に作られた空間</h2>
+    <p class="section-sub">クリックするとワープします</p>
+    <div class="gallery-grid" id="gallery-grid"></div>
+  </section>
+
+  <section id="manifesto" class="manifesto">
+    <h2 class="section-title">Manifesto</h2>
+    <div class="manifesto-text">
+      <p>場所の概念は、もうすぐ終わる。</p>
+      <p>人類は今、物理的な移動から、<b class="accent">空間への瞬間アクセス</b>へと進化する途上にある。</p>
+      <p>VRヘッドセットは重く、高く、普及しない。だから僕らは、最も軽いハードウェア ── <b class="accent">ブラウザ</b> ── から始める。</p>
+      <p>Portalは、どこでもドアの<b class="accent">第0世代</b>。ここから始めて、いつかリアルな瞬間移動を実現する会社を作る。</p>
+      <p class="sign">— Founder, 17</p>
+    </div>
+  </section>
+
+  <footer class="footer">
+    <div class="footer-inner">
+      <div class="logo">
+        <span class="logo-dot"></span>
+        <span>PORTAL</span>
+      </div>
+      <p class="footer-tag">Your door to anywhere.</p>
+    </div>
+  </footer>
+</main>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.160.0/build/three.module.js"
+  }
+}
+</script>
+<script type="module" src="js/landing.js"></script>
+</body>
+</html>
